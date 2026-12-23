@@ -1,7 +1,7 @@
 """Builds the standalone iPhone web app (../docs) from index.html, the single source."""
 import shutil,os,json,hashlib
 from playwright.sync_api import sync_playwright
-H=os.path.dirname(os.path.abspath(__file__));S=H+'/index.html';O=os.path.dirname(H)+'/docs';shutil.rmtree(O,ignore_errors=True);os.makedirs(O+'/fonts')
+H=os.path.dirname(os.path.abspath(__file__));S=H+'/index.html';O=os.path.dirname(H)+'/docs';U=O+'/updates.json';keep=open(U).read() if os.path.exists(U) else None;shutil.rmtree(O,ignore_errors=True);os.makedirs(O+'/fonts')
 s=open(S).read();css=''
 for f,ws in(('karantina',[700]),('assistant',[400,600,700])):
     for w in ws:
@@ -15,7 +15,10 @@ s=s[:i]+'''<link rel="stylesheet" href="fonts.css"><link rel="manifest" href="ma
 s=s.replace('<html lang="he" dir="rtl">','<html lang="he" dir="rtl" data-app="1">').replace('</body></html>',"<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>")
 open(O+'/index.html','w').write(s)
 json.dump({'name':'מאמן ריצה וכוח','short_name':'מאמן כושר','lang':'he','dir':'rtl','start_url':'./','scope':'./','display':'standalone','background_color':'#b93a25','theme_color':'#b93a25','icons':[{'src':f'icon-{n}.png','sizes':f'{n}x{n}','type':'image/png'} for n in(192,512)]},open(O+'/manifest.webmanifest','w'),ensure_ascii=False)
-json.dump({'check':{'date':'23.12.2026','note':''},'updates':[]},open(O+'/updates.json','w'),ensure_ascii=False)
+# research proposals are written by the monthly check: never overwrite them
+if keep:open(U,'w').write(keep)
+else:json.dump({'check':{'date':'23.12.2026','note':''},'updates':[]},open(O+'/updates.json','w'),ensure_ascii=False)
+open(O+'/.nojekyll','w').close()
 files=['./','fonts.css','manifest.webmanifest','updates.json','icon-180.png','icon-192.png','icon-512.png']+sorted('fonts/'+x for x in os.listdir(O+'/fonts'))
 open(O+'/sw.js','w').write(f"const V='{hashlib.md5(s.encode()).hexdigest()[:8]}',F={json.dumps(files)};\n"+"""self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
