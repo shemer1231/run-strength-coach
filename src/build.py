@@ -31,3 +31,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for n in(180,192,512):
         g=b.new_page(viewport={'width':n,'height':n});g.set_content('<!DOCTYPE html>'+svg);g.screenshot(path=f'{O}/icon-{n}.png')
+
+# keep the Xcode project's web copy in step (no service worker inside a native shell)
+W=os.path.dirname(H)+'/iphone/www';shutil.rmtree(W,ignore_errors=True);shutil.copytree(O,W,ignore=shutil.ignore_patterns('sw.js','.nojekyll'))
+t=open(W+'/index.html').read();k=t.index("<script>if('serviceWorker'");open(W+'/index.html','w').write(t[:k]+t[t.index('</script>',k)+9:])
